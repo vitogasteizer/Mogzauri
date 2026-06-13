@@ -1,0 +1,6 @@
+{
+  "name": "World Explorer: Kids Travel",
+  "description": "An interactive, educational, and fun geographical adventure game for children where they explore continents, countries, monuments, local cuisines, and solve direct journey choices.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
