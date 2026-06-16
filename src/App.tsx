@@ -15,7 +15,9 @@ import {
   ArrowLeft,
   Check,
   Search,
-  Camera
+  Camera,
+  X,
+  Loader2
 } from "lucide-react";
 import { CONTINENTS, COUNTRIES, Country } from "./data/countries";
 import KokoCharacter, { KokoEmotion } from "./components/KokoCharacter";
@@ -68,72 +70,225 @@ export default function App() {
     return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(clean)}`;
   };
 
-  // Safe Inline Photo Gallery Modal States
-  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
-  const [galleryTitle, setGalleryTitle] = useState("");
-  const [gallerySearchQuery, setGallerySearchQuery] = useState("");
-  const [galleryImages, setGalleryImages] = useState<{ url: string; title: string; description: string }[]>([]);
-  const [galleryLoading, setGalleryLoading] = useState(false);
-  const [galleryError, setGalleryError] = useState<string | null>(null);
+  // Georgian to English Search Translation Mapping Dictionary for 100% reliable image retrieval
+  const GEORGIAN_TO_ENGLISH_SEARCH: Record<string, string> = {
+    // Georgia
+    "ნარიყალას ციხესიმაგრე": "Narikala",
+    "ანანურის ციხე და ჟინვალი": "Ananuri",
+    "გერგეთის სამება": "Gergeti Trinity Church",
+    "ხაჭაპური": "Khachapuri",
+    "ხინკალი": "Khinkali",
+    // France
+    "ეიფელის კოშკი": "Eiffel Tower",
+    "ლუვრის მუზეუმი": "Louvre",
+    "ტრიუმფალური თაღი": "Arc de Triomphe",
+    "კრუასანი": "Croissant",
+    "ბაგეტი": "Baguette",
+    "ფერადი მაკარუნები": "Macarons",
+    // Italy
+    "კოლიზეუმი": "Colosseum Rome",
+    "პიზის კოშკი": "Leaning Tower of Pisa",
+    "ვენეციის არხები": "Venice",
+    "პიცა": "Italian Pizza",
+    "პასტა": "Pasta",
+    "ჯელატო": "Gelato",
+    // Spain
+    "საგრადა ფამილია": "Sagrada Familia",
+    "პარკი გუელი": "Park Guell",
+    "პაელია": "Paella",
+    "ტკბილი ჩუროსი": "Churros",
+    // United Kingdom
+    "ბიგ ბენის საათი": "Big Ben",
+    "ტაუერის ხიდი": "Tower Bridge",
+    "ლონდონის თვალი": "London Eye",
+    "თევზი და კარტოფილი ფრი": "Fish and chips",
+    // Germany
+    "ნოიშვანშტაინის სასახლე": "Neuschwanstein",
+    "ბრანდენბურგის თაღი": "Brandenburg Gate",
+    "გერმანული პრეცელები": "Pretzel",
+    "ვაშლის შტრუდელი": "Apple strudel",
+    // Greece
+    "აკროპოლისი და პართენონი": "Acropolis",
+    "სანტორინის კუნძული": "Santorini",
+    "ბერძნული გემრიელი სალათი": "Greek salad",
+    "გირო": "Gyros",
+    // Ukraine
+    "კიევის წმინდა სოფიის ტაძარი": "Saint Sophia Cathedral Kyiv",
+    "სასიყვარულო მწვანე გვირაბი": "Tunnel of Love Klevan",
+    "ბორში": "Borscht",
+    "ვარენიკები": "Vareniki",
+    // Netherlands
+    "ქარის წისქვილები კინდერდეიკში": "Kinderdijk Windmills",
+    "კეუკენჰოფის ტიტების ბაღი": "Keukenhof",
+    "ტკბილი ვაფლები კარამელით": "Stroopwafel",
+    "ჰოლანდიური ყველი": "Gouda cheese",
+    // Switzerland
+    "მატერჰორნის მთა": "Matterhorn",
+    "ჟენევის ტბა და შილიონის ციხესიმაგრე": "Chillon Castle",
+    "შოკოლადი": "Swiss chocolate",
+    "ყველიანი ფონდიუ": "Cheese fondue",
+    // Sweden
+    "ვასას მუზეუმი": "Vasa Museum",
+    "გამლა სტანი (ძველი ქალაქი)": "Gamla Stan",
+    "შვედური ხორცის ბურთულები": "Swedish meatballs",
+    // Portugal
+    "პენას სასახლე სინტრაში": "Pena Palace",
+    "ბელენის კოშკი ლისაბონში": "Belem Tower",
+    "პასტელ დე ნატა": "Pastel de nata",
+    // Austria
+    "შენბრუნის სასახლე ვენაში": "Schonbrunn",
+    "ჰალშტატის ტბისპირა სოფელი": "Hallstatt",
+    "ვენური შნიცელი": "Wiener schnitzel",
+    "ზახერი": "Sacher torte",
+    // Ireland
+    "მოჰერის გიგანტური კლდეები": "Cliffs of Moher",
+    "ტრინიტის კოლეჯის ბიბლიოთეკა": "Trinity College Library",
+    // Belgium
+    "ატომიუმი ბრიუსელში": "Atomium Brussels",
+    "გრან-პლასი": "Grand Place Brussels",
+    // Poland
+    "ვაველის სამეფო ციხესიმაგრე კრაკოვში": "Wawel Castle",
+    "ველიჩკის მარილის შახტა": "Wieliczka Salt Mine",
+    // Norway
+    "ნორვეგიული ფიორდები": "Norway Fjords",
+    "ლოფოტენის კუნძულების თევზსაჭერი სოფლები": "Lofoten",
+    // Finland
+    "სანტა კლაუსის სოფელი ლაპლანდიაში": "Santa Claus Village",
+    "ათასი ტბის მხარე": "Finland lakes",
+    // Czech Republic
+    "კარლის ხიდი პრაღაში": "Charles Bridge",
+    "პრაღის ასტრონომიული საათი": "Prague Astronomical Clock",
+    // Croatia
+    "პლიტვიცეს ტბების ეროვნული პარკი": "Plitvice",
+    "დუბროვნიკის ძველი გალავანი": "Dubrovnik",
+    // Japan
+    "ფუძიამას მთა": "Mount Fuji",
+    "ტოკიოს კოშკი": "Tokyo Tower",
+    "კიოტოს ტაძრები": "Kyoto Temples",
+    // China
+    "დიდი ჩინეთის კედელი": "Great Wall of China",
+    "აკრძალული ქალაქი": "Forbidden City",
+    // India
+    "თაჯ-მაჰალი აგრაში": "Taj Mahal",
+    "ჰავა-მაჰალი (ქარების სასახლე) ჯაიპურში": "Hawa Mahal",
+    // South Korea
+    "კიონბოკუნის სამეფო სასახლე": "Gyeongbokgung",
+    "ნამსანის კოშკი სეულში": "N Seoul Tower",
+    // Thailand
+    "დიდი სასახლე ბანგკოკში": "Grand Palace Bangkok",
+    "მცურავი ბაზრები": "Floating Market Thailand",
+    // Turkey
+    "აია-სოფიას ტაძარი სტამბოლში": "Hagia Sophia",
+    "კაპადოკიის საჰაერო ბუშტების ხეობა": "Cappadocia balloons",
+    // Indonesia
+    "ბორობუდურის გიგანტური ტაძარი": "Borobudur",
+    "ბალის ულამაზესი ბრინჯის ტერასები": "Bali Rice Terraces",
+    // Vietnam
+    "ჰალონგის უბე": "Ha Long Bay",
+    "ოქროს ხიდი დანანგში": "Golden Bridge Vietnam",
+    // Saudi Arabia
+    "ჰეგრა (მადაინ-სალიჰი)": "Mada'in Salih",
+    "კინგდომ ცენტრი რიადში": "Kingdom Centre Riyadh",
+    // UAE
+    "ბურჯ ხალიფა დუბაიში": "Burj Khalifa",
+    "პალმა ჯუმეირას კუნძული": "Palm Jumeirah",
+    // Singapore
+    "ყურის ბაღები (Gardens by the Bay)": "Gardens by the Bay",
+    "ჯოულის აეროპორტის ტყე-ჩანჩქერი": "Jewel Changi",
+    // Israel
+    "იერუსალიმის ძველი ქალაქი": "Old City Jerusalem",
+    "მკვდარი ზღვა": "Dead Sea",
+    // Mongolia
+    "ჩინგიზ-ყაენის გიგანტური ძეგლი": "Genghis Khan Statue",
+    "გობის უდაბნო": "Gobi Desert",
+    // Kazakhstan
+    "ბაიტერეკის კოშკი ასტანაში": "Bayterek Tower",
+    "ჩარინის წითელი კანიონი": "Charyn Canyon",
+    // Maldives
+    "წყალზე აშენებული კოტეჯები": "Maldives water villas",
+    "თეთრი ქვიშის პლაჟები": "Maldives beaches",
+    // Philippines
+    "შოკოლადის ბორცვები ბოჰოლში": "Chocolate Hills",
+    "ელ-ნიდოს ლაგუნები": "El Nido",
+    // Sri Lanka
+    "სიგირიას ლომის კლდე": "Sigiriya",
+    "ცხრათაღიანი ხიდი ელაში": "Nine Arch Bridge",
+    // Egypt
+    "გიზის დიდი პირამიდები": "Giza Pyramids",
+    "დიდი სფინქსი": "Great Sphinx",
+    // Kenya
+    "მასაი-მარას ეროვნული პარკი": "Masai Mara",
+    "ნაირობის ჟირაფების ცენტრი": "Giraffe Centre Nairobi",
+    // USA
+    "თავისუფლების ქანდაკება": "Statue of Liberty",
+    "ოქროს კარიბჭის ხიდი": "Golden Gate Bridge",
+    "დიდი კანიონი": "Grand Canyon",
+    // Canada
+    "ნიაგარის ჩანჩქერი": "Niagara Falls",
+    "ლურჯი ლუიზას ტბა": "Lake Louise",
+    // Mexico
+    "ჩიჩენ-იცა": "Chichen Itza",
+    "კაბო-სან-ლუკასი": "Cabo San Lucas",
+    // Cuba
+    "ძველი ჰავანას ქუჩები": "Old Havana",
+    "ვარადეროს სანაპირო": "Varadero beach",
+    // Costa Rica
+    "მანუელ ანტონიოს პარკი": "Manuel Antonio",
+    "არენალის ვულკანი": "Arenal Volcano",
+    // Brazil
+    "ქრისტეს დიდი ქანდაკება": "Christ the Redeemer",
+    "ამაზონის ჯუნგლები": "Amazon Rainforest",
+    // Argentina
+    "იგუასუს ჩანჩქერები": "Iguazu Falls",
+    "ლა ბოკას ფერადი უბანი": "La Boca",
+    // Peru
+    "მაჩუ-პიკჩუ": "Machu Picchu",
+    "ცისარტყელას მთა": "Rainbow Mountain",
+    // Colombia
+    "კოკორას ხეობა": "Cocora Valley",
+    "ფერადი ქალაქი გუატაპე": "Guatape",
+    // Chile
+    "აღდგომის კუნძული": "Easter Island",
+    "ატაკამას უდაბნო": "Atacama Desert",
+    // Ecuador
+    "დედამიწის შუაგული": "Mitad del Mundo",
+    "გალაპაგოსის კუნძულები": "Galapagos Islands",
+    // Australia
+    "სიდნეის ოპერის თეატრი": "Sydney Opera House",
+    "დიდი ბარიერული რიფი": "Great Barrier Reef"
+  };
 
-  const openGallery = (title: string, query: string) => {
-    setIsGalleryOpen(true);
-    setGalleryTitle(title);
-    setGallerySearchQuery(query);
-    setGalleryLoading(true);
-    setGalleryError(null);
-    setGalleryImages([]);
+  const getEnglishSearchQuery = (text: string): string => {
+    const cleanInput = text.trim();
+    if (GEORGIAN_TO_ENGLISH_SEARCH[cleanInput]) {
+      return GEORGIAN_TO_ENGLISH_SEARCH[cleanInput];
+    }
+    // Deep partial substring search
+    const cleanLower = cleanInput.toLowerCase();
+    for (const [key, val] of Object.entries(GEORGIAN_TO_ENGLISH_SEARCH)) {
+      if (cleanLower.includes(key.toLowerCase()) || key.toLowerCase().includes(cleanLower)) {
+        return val;
+      }
+    }
+    return cleanInput;
+  };
 
-    const cleanQuery = query
+  // Kids-Friendly Google Image Search Navigator
+  const openGoogleImages = (query: string) => {
+    // Clean emojis, parentheses, and helper characters
+    const cleanWord = query
       .replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF]/g, '')
       .replace(/[()!?,.「」“”"']/g, '')
+      .replace(/სამზარეულო:|დედაქალაქი:/gi, '')
       .trim();
 
-    // Query Wikimedia Commons for high-quality, free cultural/geographic images safely
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanQuery)}&gsrnamespace=6&gsrlimit=15&prop=imageinfo&iiprop=url&format=json&origin=*`;
-
-    fetch(url)
-      .then(res => {
-        if (!res.ok) throw new Error("ფოტოების ჩატვირთვა ვერ მოხერხდა.");
-        return res.json();
-      })
-      .then(data => {
-        const pages = data.query?.pages || {};
-        const imagesList = Object.values(pages)
-          .map((page: any) => {
-            const info = page.imageinfo?.[0];
-            if (!info) return null;
-            return {
-              url: info.url,
-              title: page.title.replace('File:', '').split('.')[0].replace(/_/g, ' '),
-              description: ""
-            };
-          })
-          .filter((img: any) => {
-            if (!img || !img.url) return false;
-            const lowercaseUrl = img.url.toLowerCase();
-            return (
-              lowercaseUrl.endsWith('.jpg') ||
-              lowercaseUrl.endsWith('.jpeg') ||
-              lowercaseUrl.endsWith('.png') ||
-              lowercaseUrl.endsWith('.webp')
-            );
-          }) as { url: string; title: string; description: string }[];
-
-        if (imagesList.length === 0) {
-          setGalleryImages([]);
-          setGalleryError("ამ ღირსშესანიშნაობის ფოტოები ახლა არქივში ვერ მოიძებნა. შეგიძლიათ Google-ში ნახოთ!");
-        } else {
-          setGalleryImages(imagesList.slice(0, 12));
-        }
-      })
-      .catch(err => {
-        console.error("Wikimedia fetch error:", err);
-        setGalleryError("კავშირის შეფერხება. გთხოვთ სცადოთ მოგვიანებით ან მოძებნოთ პირდაპირ Google-ში!");
-      })
-      .finally(() => {
-        setGalleryLoading(false);
-      });
+    const translatedQuery = getEnglishSearchQuery(cleanWord);
+    
+    // safe=active turns on SafeSearch explicitly for child safety!
+    const googleImagesUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(translatedQuery)}&safe=active`;
+    
+    // Redirect the browser window to open in a new tab safely (bypassing any iframe framing restrictions!)
+    window.open(googleImagesUrl, "_blank");
   };
 
   // Synthesize beautiful victory sound effects using browser Web Audio API
@@ -754,7 +909,7 @@ export default function App() {
                       <div className="text-3xl">🎒🎒</div>
                       <h4 className="text-xs font-extrabold text-[#78350F] uppercase tracking-wider">მზად ხარ ახალი თავგადასავლებისთვის?</h4>
                       <p className="text-[11px] text-stone-500 leading-normal max-w-sm mx-auto font-sans">
-                        გადახედე მარჯვნივ მოცემულ დიდებულ ღირსშესანიშნაობებსა და ადგილობრივ კერძებს. თითოეულზე შეგიძლია აქვე გახსნა ინტერაქტიული ფოტოალბომი და რეალური სურათები დაათვალიერო!
+                        გადახედე მარჯვნივ მოცემულ დიდებულ ღირსშესანიშნაობებსა და ადგილობრივ კერძებს. თითოეულზე შეგიძლია აქვე გახსნა რეალური ფოტოები Google-ში!
                       </p>
                     </div>
                   </div>
@@ -777,37 +932,34 @@ export default function App() {
                         <h5 className="text-xs font-black text-amber-900 leading-tight">
                           {activeCountry.nameKa}-ის საუკეთესო ხედები
                         </h5>
-                        <p className="text-[10px] text-amber-700/80 mt-1 max-w-[240px] leading-tight">
-                          აღმოაჩინე ქვეყნის ულამაზესი ხედები, მთები, კულტურა და ბუნება აქვე!
+                        <p className="text-[10px] text-amber-700/80 mt-1 max-w-[240px] leading-tight font-sans">
+                          აღმოაჩინე ქვეყნის ულამაზესი ხედები, მთები, კულტურა და ბუნება!
                         </p>
                       </div>
 
                       <button
                         onClick={() => {
-                          openGallery(
-                            `${activeCountry.nameKa} - საუკეთესო ხედები & ბუნება`,
-                            `Sights and landmarks of ${activeCountry.nameEn} landmarks scenery landscape landscape-photography`
-                          );
+                          openGoogleImages(`${activeCountry.nameKa} landmarks scenery`);
                         }}
                         className="w-full py-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white rounded-xl text-[11px] font-black shadow-3xs transition-all active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <Search className="w-3.5 h-3.5 stroke-[2.5]" /> დაათვალიერე ფოტოგალერეა
+                        <Search className="w-3.5 h-3.5 stroke-[2.5]" /> ნახე ფოტოები Google-ში 📸
                       </button>
                     </div>
 
-                    {/* Landmarks mapped properly to open in our custom safe inline gallery */}
+                    {/* Landmarks mapped properly */}
                     {activeCountry.landmarks && activeCountry.landmarks.map((landmark, idx) => {
                       return (
                         <div key={idx} className="bg-[#FAF9F5] border border-orange-100 rounded-2xl overflow-hidden shadow-2xs hover:border-amber-300 hover:shadow-xs transition-all flex flex-col">
                           <button
-                            onClick={() => openGallery(landmark.nameKa, `${landmark.nameKa} ${activeCountry.nameEn}`)}
+                            onClick={() => openGoogleImages(`${landmark.nameKa} ${activeCountry.nameEn}`)}
                             className="h-28 bg-gradient-to-br from-amber-50 to-orange-50/40 flex flex-col justify-center items-center gap-1.5 p-4 text-center cursor-pointer transition-all hover:from-amber-100/60 hover:to-orange-100/30 group border-b border-orange-100/50 active:scale-[0.99] w-full"
                           >
                             <div className="w-10 h-10 bg-amber-100/80 rounded-full flex items-center justify-center text-amber-600 transition-all group-hover:scale-110 group-hover:rotate-6 shadow-3xs">
                               <Camera className="w-5 h-5" />
                             </div>
                             <span className="text-[10px] font-extrabold text-amber-800 bg-amber-100/50 px-2.5 py-0.5 rounded-full group-hover:bg-amber-500 group-hover:text-white transition-all shadow-4xs flex items-center gap-1">
-                              <Search className="w-2.5 h-2.5" /> ნახე ფოტოები აქვე 📸
+                              <Search className="w-2.5 h-2.5" /> ნახე ფოტოები Google-ში 📸
                             </span>
                           </button>
                           <div className="p-3.5 flex-1 flex flex-col text-left">
@@ -828,18 +980,18 @@ export default function App() {
                       return (
                         <div className="bg-[#FAF9F5] border border-orange-100 rounded-2xl overflow-hidden shadow-2xs hover:border-emerald-300 hover:shadow-xs transition-all flex flex-col">
                           <button
-                            onClick={() => openGallery(`სამზარეულო: ${cleanFoodName}`, `${cleanFoodName} food cuisine ${activeCountry.nameEn}`)}
+                            onClick={() => openGoogleImages(`${cleanFoodName} ${activeCountry.nameEn}`)}
                             className="h-28 bg-gradient-to-br from-emerald-50 via-teal-50/10 to-transparent flex flex-col justify-center items-center gap-1.5 p-4 text-center cursor-pointer transition-all hover:from-emerald-100/50 hover:to-teal-50/20 group border-b border-orange-100/50 active:scale-[0.99] w-full"
                           >
                             <div className="w-10 h-10 bg-emerald-100/80 rounded-full flex items-center justify-center text-emerald-600 transition-all group-hover:scale-110 group-hover:rotate-6 shadow-3xs">
                               <span className="text-xl">🍽️</span>
                             </div>
                             <span className="text-[10px] font-extrabold text-emerald-800 bg-emerald-100/50 px-2.5 py-0.5 rounded-full group-hover:bg-emerald-500 group-hover:text-white transition-all shadow-4xs flex items-center gap-1">
-                              <Search className="w-2.5 h-2.5" /> ნახე კერძი აქვე 🍲
+                              <Search className="w-2.5 h-2.5" /> ნახე კერძი Google-ში 🍲
                             </span>
                           </button>
                           <div className="p-3.5 flex-1 text-left">
-                            <span className="text-[9px] uppercase font-black text-emerald-600 bg-[#E6F4EA] border border-emerald-100 rounded px-1.5 py-0.5 font-sans font-sans">სამზარეულო</span>
+                            <span className="text-[9px] uppercase font-black text-emerald-600 bg-[#E6F4EA] border border-emerald-100 rounded px-1.5 py-0.5 font-sans">სამზარეულო</span>
                             <p className="text-xs font-bold text-slate-800 mt-2">
                               🍽️ {activeCountry.localFoodKa}
                             </p>
@@ -935,7 +1087,7 @@ export default function App() {
                             <p className="text-sm font-extrabold text-slate-800 tracking-tight group-hover:text-amber-800 transition-colors line-clamp-2 leading-relaxed">
                               {choice.textKa}
                             </p>
-                            <span className="text-2xs font-bold text-slate-400 mt-1 block">
+                            <span className="text-2xs font-bold text-slate-400 mt-1 block font-sans">
                               ქვეყანა: {targetCo?.nameKa}
                             </span>
                           </div>
@@ -964,7 +1116,6 @@ export default function App() {
         <p className="text-stone-400 text-3xs tracking-wider">
           © {new Date().getFullYear()} მსოფლიო მოგზაური • შექმნილია პატარა მკვლევარებისთვის • PWA Pinned App
         </p>
-
       </footer>
     </div>
   );
