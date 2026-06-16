@@ -114,17 +114,17 @@ export const COUNTRIES: Record<string, Country> = {
       },
       {
         nameKa: "ანანურის ციხე და ჟინვალი",
-        image: "https://images.unsplash.com/photo-1582298538104-fe2e74c27f59?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1508849789987-4e5333c12b78?auto=format&fit=crop&w=600&q=80",
         shortDescKa: "ულამაზესი ძველი ციხე-კოშკები ლურჯი ტბის პირას."
       },
       {
         nameKa: "გერგეთის სამება",
-        image: "https://images.unsplash.com/photo-1627964404652-e5fb6cf9a76d?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?auto=format&fit=crop&w=600&q=80",
         shortDescKa: "მაღალ მწვერვალზე ღრუბლებში დამალული საოცარი ეკლესია."
       }
     ],
     localFoodKa: "ხაჭაპური (რომელიც ყველის ნამდვილი საოცრებაა) და ხინკალი!",
-    foodImage: "https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=600&q=80",
+    foodImage: "https://images.unsplash.com/photo-1599940824399-b87987ceb72a?auto=format&fit=crop&w=600&q=80",
     wikipediaUrl: "https://ka.wikipedia.org/wiki/საქართველო",
     quiz: [
       {
@@ -166,12 +166,12 @@ export const COUNTRIES: Record<string, Country> = {
       },
       {
         nameKa: "ლუვრის მუზეუმი",
-        image: "https://images.unsplash.com/photo-1597916829826-02e5bb4a54e0?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1569003339405-ea396a5a8a90?auto=format&fit=crop&w=600&q=80",
         shortDescKa: "მინის პირამიდა, სადაც უძველესი საგანძური ინახება."
       },
       {
         nameKa: "ტრიუმფალური თაღი",
-        image: "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1513002230722-370f803f498d?auto=format&fit=crop&w=600&q=80",
         shortDescKa: "ულამაზესი ქვის კარიბჭე დიდი გამარჯვებების აღსანიშნავად."
       }
     ],
@@ -359,7 +359,7 @@ export const COUNTRIES: Record<string, Country> = {
     landmarks: [
       {
         nameKa: "ნოიშვანშტაინის სასახლე",
-        image: "https://images.unsplash.com/photo-1507608869274-d3177c8bb4c7?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=600&q=80",
         shortDescKa: "ზღაპრული კოშკებიანი სასახლე, რომლის მიხედვითაც დისნეის ლოგო შეიქმნა!"
       },
       {
@@ -458,7 +458,7 @@ export const COUNTRIES: Record<string, Country> = {
       },
       {
         nameKa: "სასიყვარულო მწვანე გვირაბი",
-        image: "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1542273917363-3b1817f69a2d?auto=format&fit=crop&w=600&q=80",
         shortDescKa: "ხეებისგან ბუნებრივად შექმნილი მწვანე ზღაპრული გვირაბი, სადაც ძველი მატარებელი დადის."
       }
     ],
@@ -933,7 +933,7 @@ export const COUNTRIES: Record<string, Country> = {
       }
     ],
     localFoodKa: "ფინური კენკრის ღვეზელი და თბილი წვენები! 🥧🍓",
-    foodImage: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80",
+    foodImage: "https://images.unsplash.com/photo-1601004890684-d8cbf643f5f2?auto=format&fit=crop&w=600&q=80",
     wikipediaUrl: "https://ka.wikipedia.org/wiki/ფინეთი",
     quiz: [
       {
@@ -980,7 +980,7 @@ export const COUNTRIES: Record<string, Country> = {
       }
     ],
     localFoodKa: "ტრდელნიკი (შაქრითა და დარიჩინით მოყრილი ტკბილი ხვეული ფუნთუშა) 🥨🍩",
-    foodImage: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=600&q=80",
+    foodImage: "https://images.unsplash.com/photo-1608686207856-001b95cf60ca?auto=format&fit=crop&w=600&q=80",
     wikipediaUrl: "https://ka.wikipedia.org/wiki/ჩეხეთი",
     quiz: [
       {
@@ -1081,7 +1081,7 @@ export const COUNTRIES: Record<string, Country> = {
       }
     ],
     localFoodKa: "სუში, რამენი და ბრინჯის ნაზი ტკბილეული მოჩი! 🍣🍡",
-    foodImage: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=600&q=80",
+    foodImage: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=600&q=80",
     wikipediaUrl: "https://ka.wikipedia.org/wiki/იაპონია",
     quiz: [
       {
@@ -1687,7 +1687,7 @@ export const COUNTRIES: Record<string, Country> = {
       }
     ],
     localFoodKa: "ყაზახური ბაურსაკები (ოქროსფერი შემწვარი ჰაეროვანი ფუნთუშები) 🥯",
-    foodImage: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=600&q=80",
+    foodImage: "https://images.unsplash.com/photo-1600891964599-f61ba0e24092?auto=format&fit=crop&w=600&q=80",
     wikipediaUrl: "https://ka.wikipedia.org/wiki/ყაზახეთი",
     quiz: [
       {
@@ -1828,7 +1828,7 @@ export const COUNTRIES: Record<string, Country> = {
       }
     ],
     localFoodKa: "შრი-ლანკური ქოქოსის როტი და სურნელოვანი ჩაი! 🥥☕",
-    foodImage: "https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=600&q=80",
+    foodImage: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80",
     wikipediaUrl: "https://ka.wikipedia.org/wiki/შრი-ლანკა",
     quiz: [
       {

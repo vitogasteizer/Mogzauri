@@ -13,7 +13,9 @@ import {
   Trophy,
   Compass,
   ArrowLeft,
-  Check
+  Check,
+  Search,
+  Camera
 } from "lucide-react";
 import { CONTINENTS, COUNTRIES, Country } from "./data/countries";
 import KokoCharacter, { KokoEmotion } from "./components/KokoCharacter";
@@ -56,6 +58,83 @@ export default function App() {
   const [showCelebration, setShowCelebration] = useState(false);
   const [confettiParticles, setConfettiParticles] = useState<{ id: number; x: number; y: number; color: string; scale: number }[]>([]);
   const [celebrationCountryName, setCelebrationCountryName] = useState("");
+
+  // Helper to generate a clean Google Images search URL for children's safety and relevance
+  const getGoogleImagesUrl = (query: string) => {
+    const clean = query
+      .replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF]/g, '')
+      .replace(/[()!?,.「」“”"']/g, '')
+      .trim();
+    return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(clean)}`;
+  };
+
+  // Safe Inline Photo Gallery Modal States
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [galleryTitle, setGalleryTitle] = useState("");
+  const [gallerySearchQuery, setGallerySearchQuery] = useState("");
+  const [galleryImages, setGalleryImages] = useState<{ url: string; title: string; description: string }[]>([]);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+  const [galleryError, setGalleryError] = useState<string | null>(null);
+
+  const openGallery = (title: string, query: string) => {
+    setIsGalleryOpen(true);
+    setGalleryTitle(title);
+    setGallerySearchQuery(query);
+    setGalleryLoading(true);
+    setGalleryError(null);
+    setGalleryImages([]);
+
+    const cleanQuery = query
+      .replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF]/g, '')
+      .replace(/[()!?,.「」“”"']/g, '')
+      .trim();
+
+    // Query Wikimedia Commons for high-quality, free cultural/geographic images safely
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanQuery)}&gsrnamespace=6&gsrlimit=15&prop=imageinfo&iiprop=url&format=json&origin=*`;
+
+    fetch(url)
+      .then(res => {
+        if (!res.ok) throw new Error("ფოტოების ჩატვირთვა ვერ მოხერხდა.");
+        return res.json();
+      })
+      .then(data => {
+        const pages = data.query?.pages || {};
+        const imagesList = Object.values(pages)
+          .map((page: any) => {
+            const info = page.imageinfo?.[0];
+            if (!info) return null;
+            return {
+              url: info.url,
+              title: page.title.replace('File:', '').split('.')[0].replace(/_/g, ' '),
+              description: ""
+            };
+          })
+          .filter((img: any) => {
+            if (!img || !img.url) return false;
+            const lowercaseUrl = img.url.toLowerCase();
+            return (
+              lowercaseUrl.endsWith('.jpg') ||
+              lowercaseUrl.endsWith('.jpeg') ||
+              lowercaseUrl.endsWith('.png') ||
+              lowercaseUrl.endsWith('.webp')
+            );
+          }) as { url: string; title: string; description: string }[];
+
+        if (imagesList.length === 0) {
+          setGalleryImages([]);
+          setGalleryError("ამ ღირსშესანიშნაობის ფოტოები ახლა არქივში ვერ მოიძებნა. შეგიძლიათ Google-ში ნახოთ!");
+        } else {
+          setGalleryImages(imagesList.slice(0, 12));
+        }
+      })
+      .catch(err => {
+        console.error("Wikimedia fetch error:", err);
+        setGalleryError("კავშირის შეფერხება. გთხოვთ სცადოთ მოგვიანებით ან მოძებნოთ პირდაპირ Google-ში!");
+      })
+      .finally(() => {
+        setGalleryLoading(false);
+      });
+  };
 
   // Synthesize beautiful victory sound effects using browser Web Audio API
   const playSuccessSound = () => {
@@ -629,100 +708,145 @@ export default function App() {
                     className="px-3.5 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-50 active:bg-stone-100 text-xs font-bold text-slate-600 flex items-center gap-1.5 shadow-2xs transition-all animate-none"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    ამავე კონტინენტის სია
+                    უკან დაბრუნება
                   </button>
                 </div>
 
-                {/* Split grid details section */}
-                <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                  
-                  {/* Left Column: Capital details & Fun facts */}
-                  <div className="space-y-5">
-                    
-                    {/* Capital layout box */}
-                    <div className="bg-rose-50/50 border border-rose-100 rounded-2xl p-4">
-                      <span className="text-3xs uppercase tracking-wider font-extrabold text-rose-600 block">
-                        დედაქალაქი / Capital City
-                      </span>
-                      <h4 className="text-base font-extrabold text-[#7F1D1D] font-display mt-0.5 flex items-center gap-1.5">
-                        👑 {activeCountry.capitalKa} <span className="text-xs text-rose-500 font-medium">({activeCountry.capitalEn})</span>
-                      </h4>
+                {/* Main Body Grid */}
+                <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* Left Column: Facts, Fun facts, and Wikipedia */}
+                  <div className="space-y-6">
+                    {/* Basic Info Box */}
+                    <div className="bg-amber-50/25 border border-orange-100 rounded-2xl p-5 space-y-4 shadow-3xs text-left">
+                      <div>
+                        <span className="text-stone-400 text-3xs font-extrabold uppercase tracking-widest block">🏛️ დედაქალაქი</span>
+                        <h4 className="text-slate-800 text-base font-black mt-1">
+                          {activeCountry.capitalKa}
+                        </h4>
+                      </div>
+
+                      {activeCountry.funFactKa && (
+                        <div className="border-t border-orange-100/55 pt-4">
+                          <span className="text-amber-800 text-3xs font-black uppercase tracking-wider block">💡 საინტერესო ფაქტი ქვეყანაზე:</span>
+                          <p className="text-[#78350F] text-xs font-medium leading-relaxed mt-1 font-sans">
+                            {activeCountry.funFactKa}
+                          </p>
+                        </div>
+                      )}
+
+                      {activeCountry.wikipediaUrl && (
+                        <div className="border-t border-orange-100/55 pt-4">
+                          <a
+                            href={activeCountry.wikipediaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-amber-600 hover:text-amber-700 font-bold underline"
+                          >
+                            სრულად წაიკითხე ვიკიპედიაზე ↗
+                          </a>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Interesting Fun Fact */}
-                    <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-5">
-                      <div className="flex items-center gap-1.5 mb-2">
-                        <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md font-extrabold uppercase text-center">
-                          საინტერესო ფაქტები 💡
-                        </span>
-                      </div>
-                      <p className="text-xs md:text-sm text-[#78350F] leading-relaxed font-sans mt-1 select-none">
-                        {activeCountry.funFactKa}
+                    {/* Fun Interactive Card */}
+                    <div className="bg-orange-50/20 border border-orange-100/40 rounded-3xl p-6 text-center space-y-3 relative overflow-hidden">
+                      <div className="absolute -left-4 -top-4 w-16 h-16 bg-orange-100/25 rounded-full pointer-events-none" />
+                      <div className="text-3xl">🎒🎒</div>
+                      <h4 className="text-xs font-extrabold text-[#78350F] uppercase tracking-wider">მზად ხარ ახალი თავგადასავლებისთვის?</h4>
+                      <p className="text-[11px] text-stone-500 leading-normal max-w-sm mx-auto font-sans">
+                        გადახედე მარჯვნივ მოცემულ დიდებულ ღირსშესანიშნაობებსა და ადგილობრივ კერძებს. თითოეულზე შეგიძლია აქვე გახსნა ინტერაქტიული ფოტოალბომი და რეალური სურათები დაათვალიერო!
                       </p>
                     </div>
-
-                    {/* Wikipedia Reference Link button */}
-                    <a
-                      href={activeCountry.wikipediaUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-2xl p-4 flex items-center justify-between text-xs font-bold text-slate-700 transition-all shadow-3xs"
-                    >
-                      <span className="flex items-center gap-2">
-                        🌐 წაიკითხე სრული ინფორმაცია Wikipedia-ზე
-                      </span>
-                      <ExternalLink className="w-4 h-4 text-slate-400" />
-                    </a>
                   </div>
 
                   {/* Right Column: Visual highlights (Photos of Landmarks & Food) */}
-                  <div className="space-y-4">
+                  <div className="space-y-4 text-left">
                     <h4 className="text-xs font-extrabold uppercase tracking-widest text-[#78350F] ml-1">
                       ქვეყნის საოცრებები 📸🌟
                     </h4>
 
-                    {/* Landmarks mapped properly */}
-                    {activeCountry.landmarks && activeCountry.landmarks.map((landmark, idx) => (
-                      <div key={idx} className="bg-[#FAF9F5] border border-orange-100 rounded-2xl overflow-hidden shadow-2xs">
-                        <div className="h-44 relative overflow-hidden bg-stone-100">
-                          <img
-                            src={landmark.image}
-                            alt={landmark.nameKa}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover transform hover:scale-105 transition-all duration-500"
-                          />
-                        </div>
-                        <div className="p-3.5">
-                          <span className="text-4xs uppercase font-extrabold text-amber-600 bg-amber-50 border border-amber-100 rounded px-1.5 py-0.5">
-                            ღირსშესანიშნაობა {idx + 1}
-                          </span>
-                          <p className="text-xs font-bold text-slate-800 mt-1.5">
-                            📍 {landmark.nameKa}
-                          </p>
-                          <p className="text-[11px] text-stone-500 mt-1 font-sans leading-relaxed">
-                            {landmark.shortDescKa}
-                          </p>
-                        </div>
+                    {/* General sights gallery explorer button */}
+                    <div className="bg-gradient-to-br from-amber-50 to-orange-50/35 border-2 border-amber-300 rounded-3xl p-4.5 shadow-2xs flex flex-col justify-center items-center text-center gap-2.5 hover:border-amber-400 hover:shadow-xs transition-all relative overflow-hidden group">
+                      <div className="absolute right-0 top-0 w-20 h-20 bg-amber-200/10 rounded-full -mr-6 -mt-6 pointer-events-none group-hover:scale-110 transition-transform"></div>
+                      
+                      <div className="w-11 h-11 bg-white border border-amber-200 rounded-2xl flex items-center justify-center text-2xl shadow-4xs transition-transform group-hover:scale-110 group-hover:rotate-3 select-none">
+                        🗺️
                       </div>
-                    ))}
-
-                    {/* Travel Food view module */}
-                    <div className="bg-[#FAF9F5] border border-orange-100 rounded-2xl overflow-hidden shadow-2xs">
-                      <div className="h-44 relative overflow-hidden bg-stone-100">
-                        <img
-                          src={activeCountry.foodImage}
-                          alt={activeCountry.localFoodKa}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transform hover:scale-105 transition-all duration-500"
-                        />
-                      </div>
-                      <div className="p-3.5">
-                        <span className="text-4xs uppercase font-extrabold text-emerald-600 bg-emerald-50 border border-emerald-100 rounded px-1.5 py-0.5">სამზარეულო</span>
-                        <p className="text-xs font-bold text-slate-800 mt-2">
-                          🍽️ {activeCountry.localFoodKa}
+                      
+                      <div>
+                        <h5 className="text-xs font-black text-amber-900 leading-tight">
+                          {activeCountry.nameKa}-ის საუკეთესო ხედები
+                        </h5>
+                        <p className="text-[10px] text-amber-700/80 mt-1 max-w-[240px] leading-tight">
+                          აღმოაჩინე ქვეყნის ულამაზესი ხედები, მთები, კულტურა და ბუნება აქვე!
                         </p>
                       </div>
+
+                      <button
+                        onClick={() => {
+                          openGallery(
+                            `${activeCountry.nameKa} - საუკეთესო ხედები & ბუნება`,
+                            `Sights and landmarks of ${activeCountry.nameEn} landmarks scenery landscape landscape-photography`
+                          );
+                        }}
+                        className="w-full py-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white rounded-xl text-[11px] font-black shadow-3xs transition-all active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Search className="w-3.5 h-3.5 stroke-[2.5]" /> დაათვალიერე ფოტოგალერეა
+                      </button>
                     </div>
+
+                    {/* Landmarks mapped properly to open in our custom safe inline gallery */}
+                    {activeCountry.landmarks && activeCountry.landmarks.map((landmark, idx) => {
+                      return (
+                        <div key={idx} className="bg-[#FAF9F5] border border-orange-100 rounded-2xl overflow-hidden shadow-2xs hover:border-amber-300 hover:shadow-xs transition-all flex flex-col">
+                          <button
+                            onClick={() => openGallery(landmark.nameKa, `${landmark.nameKa} ${activeCountry.nameEn}`)}
+                            className="h-28 bg-gradient-to-br from-amber-50 to-orange-50/40 flex flex-col justify-center items-center gap-1.5 p-4 text-center cursor-pointer transition-all hover:from-amber-100/60 hover:to-orange-100/30 group border-b border-orange-100/50 active:scale-[0.99] w-full"
+                          >
+                            <div className="w-10 h-10 bg-amber-100/80 rounded-full flex items-center justify-center text-amber-600 transition-all group-hover:scale-110 group-hover:rotate-6 shadow-3xs">
+                              <Camera className="w-5 h-5" />
+                            </div>
+                            <span className="text-[10px] font-extrabold text-amber-800 bg-amber-100/50 px-2.5 py-0.5 rounded-full group-hover:bg-amber-500 group-hover:text-white transition-all shadow-4xs flex items-center gap-1">
+                              <Search className="w-2.5 h-2.5" /> ნახე ფოტოები აქვე 📸
+                            </span>
+                          </button>
+                          <div className="p-3.5 flex-1 flex flex-col text-left">
+                            <p className="text-xs font-bold text-slate-800">
+                              📍 {landmark.nameKa}
+                            </p>
+                            <p className="text-[11px] text-stone-500 mt-1 font-sans leading-relaxed flex-1">
+                              {landmark.shortDescKa}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Travel Food view module mapped inline */}
+                    {activeCountry.localFoodKa && (() => {
+                      const cleanFoodName = activeCountry.localFoodKa.split('(')[0].trim().replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF]/g, '');
+                      return (
+                        <div className="bg-[#FAF9F5] border border-orange-100 rounded-2xl overflow-hidden shadow-2xs hover:border-emerald-300 hover:shadow-xs transition-all flex flex-col">
+                          <button
+                            onClick={() => openGallery(`სამზარეულო: ${cleanFoodName}`, `${cleanFoodName} food cuisine ${activeCountry.nameEn}`)}
+                            className="h-28 bg-gradient-to-br from-emerald-50 via-teal-50/10 to-transparent flex flex-col justify-center items-center gap-1.5 p-4 text-center cursor-pointer transition-all hover:from-emerald-100/50 hover:to-teal-50/20 group border-b border-orange-100/50 active:scale-[0.99] w-full"
+                          >
+                            <div className="w-10 h-10 bg-emerald-100/80 rounded-full flex items-center justify-center text-emerald-600 transition-all group-hover:scale-110 group-hover:rotate-6 shadow-3xs">
+                              <span className="text-xl">🍽️</span>
+                            </div>
+                            <span className="text-[10px] font-extrabold text-emerald-800 bg-emerald-100/50 px-2.5 py-0.5 rounded-full group-hover:bg-emerald-500 group-hover:text-white transition-all shadow-4xs flex items-center gap-1">
+                              <Search className="w-2.5 h-2.5" /> ნახე კერძი აქვე 🍲
+                            </span>
+                          </button>
+                          <div className="p-3.5 flex-1 text-left">
+                            <span className="text-[9px] uppercase font-black text-emerald-600 bg-[#E6F4EA] border border-emerald-100 rounded px-1.5 py-0.5 font-sans font-sans">სამზარეულო</span>
+                            <p className="text-xs font-bold text-slate-800 mt-2">
+                              🍽️ {activeCountry.localFoodKa}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
